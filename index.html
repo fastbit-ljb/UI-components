@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI Components · Day/Night Theme Toggle A/B Lab</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #dbe3ec;
+      --accent: #0f5c4a;
+      --accent-soft: #e6f4f0;
+      --accent-ink: #0a4638;
+      --code-bg: #eef2f6;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --surface-subtle: #1f2630;
+        --ink: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #2b3442;
+        --accent: #34d399;
+        --accent-soft: rgba(52, 211, 153, 0.14);
+        --accent-ink: #6ee7b7;
+        --code-bg: #222a36;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.25);
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: clamp(20px, 4vw, 48px) clamp(14px, 3vw, 28px);
+    }
+    .page {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 26px;
+    }
+    .kicker {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-ink);
+      background: var(--accent-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(22px, 3.2vw, 30px);
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .hero p {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14.5px;
+      max-width: 660px;
+    }
+    .hero-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .btn-link:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 26px;
+    }
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .card-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-subtle);
+      color: var(--muted);
+    }
+    .stage {
+      position: relative;
+      height: 250px;
+      width: 100%;
+      overflow: hidden;
+      background: #4aa3d8;
+      border-bottom: 1px solid var(--border);
+    }
+    .stage--overlay {
+      background: #f0f0f0;
+    }
+    .stage iframe {
+      border: 0;
+      display: block;
+    }
+    .frame-scaled-wrap {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .frame-native {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100%;
+      height: 100%;
+      transform: translate(-50%, -50%) scale(1.18);
+      transform-origin: center center;
+    }
+    /* overlay variant uses --base-scale: 120px (675x300 toggle); match visual scale with single/ */
+    .frame-scaled {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 960px;
+      height: 540px;
+      transform: translate(-50%, -50%) scale(0.28);
+      transform-origin: center center;
+    }
+    @media (max-width: 460px) {
+      .frame-native { transform: translate(-50%, -50%) scale(1.0); }
+      .frame-scaled { transform: translate(-50%, -50%) scale(0.24); }
+    }
+    .card-foot {
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .card-foot a {
+      color: var(--accent-ink);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .card-foot a:hover { text-decoration: underline; }
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .spec-box h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      min-width: 560px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface-subtle);
+    }
+    td:first-child, th:first-child {
+      white-space: nowrap;
+      font-weight: 600;
+      width: 112px;
+    }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    footer a { color: inherit; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div>
+        <span class="kicker">Interactive Micro-Interaction A/B Lab</span>
+        <h1>Animated Day/Night Theme Toggle</h1>
+        <p>
+          同一日夜切换微交互组件的两种纯 CSS / 原生 JS 实现对照：直接在下方画布点击开关，体验动效曲线、连点锁与形态变形差异。
+        </p>
+      </div>
+      <div class="hero-links">
+        <a class="btn-link" href="https://github.com/fastbit-ljb/UI-components" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="btn-link" href="https://github.com/fastbit-ljb" target="_blank" rel="noopener">@fastbit-ljb</a>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Variant A · Single Slider (<code>single/</code>)</h2>
+            <p class="card-sub">CSS <code>@property</code> 渐变插值 + 伪元素旋转陨石坑 + 连点防抖锁</p>
+          </div>
+          <span class="tag">Refined</span>
+        </div>
+        <div class="stage">
+          <div class="frame-scaled-wrap">
+            <iframe class="frame-native" src="./theme-toggle/single/index.html" title="Single Slider Theme Toggle Demo"></iframe>
+          </div>
+        </div>
+        <div class="card-foot">
+          <span>点击画布中的开关即可切换昼夜（0.8s 过渡 / 1.4s 形变）</span>
+          <a href="./theme-toggle/single/index.html" target="_blank" rel="noopener">全屏单开 →</a>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Variant B · Moon-Mask Overlay (<code>overlay/</code>)</h2>
+            <p class="card-sub">嵌套月亮遮罩 DOM 平移切换（缩放展示，原始尺寸 675×300px）</p>
+          </div>
+          <span class="tag tag-neutral">Baseline</span>
+        </div>
+        <div class="stage stage--overlay">
+          <div class="frame-scaled-wrap">
+            <iframe class="frame-scaled" src="./theme-toggle/overlay/index.html" title="Overlay Moon-Mask Theme Toggle Demo"></iframe>
+          </div>
+        </div>
+        <div class="card-foot">
+          <span>点击画布中的开关即可切换昼夜（0.3s 快速遮罩滑入）</span>
+          <a href="./theme-toggle/overlay/index.html" target="_blank" rel="noopener">全屏单开 →</a>
+        </div>
+      </section>
+    </main>
+
+    <section class="spec-box">
+      <h2>两版技术实现对比（Implementation Diff）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>维度</th>
+              <th><code>theme-toggle/single/</code>（改进版）</th>
+              <th><code>theme-toggle/overlay/</code>（初版）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>日月形变机制</td>
+              <td>单节点 <code>.theme-toggle__sun</code> 配合 CSS Houdini <code>@property</code>（7 个可插值色标）与 <code>::before</code> 旋转陨石坑（<code>0deg → -40deg</code>）。</td>
+              <td>额外嵌套 <code>.theme-toggle__moon-mask</code> 与 3 个 <code>.theme-toggle__crater</code> 子节点，通过 <code>translateX(100% → 0)</code> 遮罩滑入。</td>
+            </tr>
+            <tr>
+              <td>连点状态保护</td>
+              <td>点击前检查 <code>is-animating</code> 锁防止动画中连点错乱，并加 <code>1600ms</code> 兜底定时器防止后台切页丢失 <code>transitionend</code> 卡死。</td>
+              <td>未加点击重入保护，仅监听 <code>background-color</code> 的 <code>transitionend</code> 移除状态类。</td>
+            </tr>
+            <tr>
+              <td>配色与节奏</td>
+              <td>渐变背景（<code>linear-gradient</code>）、<code>0.8s</code> 容器过渡 + <code>1.4s</code> 日月色变动画，默认实用尺寸（<code>--base-scale: 26px</code>）。</td>
+              <td>纯色背景（<code>#3d7eae</code> / <code>#1d1f2c</code>）、<code>0.3s</code> 快速切换，大字号展示比例（<code>--base-scale: 120px</code>）。</td>
+            </tr>
+            <tr>
+              <td>语义与无障碍</td>
+              <td colspan="2">均使用 <code>role="switch"</code>、动态更新 <code>aria-checked</code> 与 <code>aria-label</code>，支持键盘焦点触发，零第三方依赖。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      Built with pure HTML / CSS / Vanilla JS · <a href="https://github.com/fastbit-ljb/UI-components">Source on GitHub</a>
+    </footer>
+  </div>
+</body>
+</html>
